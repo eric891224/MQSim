@@ -1,4 +1,6 @@
 #include "Flash_Block_Manager.h"
+#include "Stats.h"
+#include <climits>
 
 
 namespace SSD_Components
@@ -240,5 +242,51 @@ namespace SSD_Components
 			return true;
 		}
 		return false;
+	}
+
+	void Flash_Block_Manager_Base::Print_Block_Statistics()
+	{
+		unsigned long total_blocks = 0;
+		unsigned long long total_erase_count = 0;
+		unsigned int max_erase_count = 0;
+		unsigned int min_erase_count = UINT_MAX;
+
+		// Iterate over all blocks in all planes
+		for (unsigned int channel_id = 0; channel_id < channel_count; channel_id++) {
+			for (unsigned int chip_id = 0; chip_id < chip_no_per_channel; chip_id++) {
+				for (unsigned int die_id = 0; die_id < die_no_per_chip; die_id++) {
+					for (unsigned int plane_id = 0; plane_id < plane_no_per_die; plane_id++) {
+						for (unsigned int block_id = 0; block_id < block_no_per_plane; block_id++) {
+							unsigned int erase_count = plane_manager[channel_id][chip_id][die_id][plane_id].Blocks[block_id].Erase_count;
+							total_erase_count += erase_count;
+							total_blocks++;
+
+							if (erase_count > max_erase_count) {
+								max_erase_count = erase_count;
+							}
+							if (erase_count < min_erase_count) {
+								min_erase_count = erase_count;
+							}
+						}
+					}
+				}
+			}
+		}
+
+		double average_erase_count = (total_blocks > 0) ? (double)total_erase_count / total_blocks : 0.0;
+
+		// If no blocks were erased, set min to 0
+		if (min_erase_count == UINT_MAX) {
+			min_erase_count = 0;
+		}
+
+		std::cout << "==============================================================" << std::endl;
+		std::cout << "                   Block Statistics Summary                   " << std::endl;
+		std::cout << "==============================================================" << std::endl;
+		std::cout << "Total number of GC executions: " << Stats::Total_gc_executions << std::endl;
+		std::cout << "Average erase count of all blocks: " << average_erase_count << std::endl;
+		std::cout << "Maximum erase count among all blocks: " << max_erase_count << std::endl;
+		std::cout << "Minimum erase count among all blocks: " << min_erase_count << std::endl;
+		std::cout << "==============================================================" << std::endl;
 	}
 }
